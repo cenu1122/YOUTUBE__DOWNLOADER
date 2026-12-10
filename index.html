@@ -1,3 +1,4 @@
+VERZIJA
 <!DOCTYPE html>
 <html lang="bs">
 <head>
@@ -143,34 +144,41 @@ async function downloadAll() {
   for (let i = 0; i < urls.length; i++) {
     const url = urls[i];
 
+    addStatus(
+      "Obrađujem link " + (i + 1) + "/" + urls.length
+    );
+
     try {
       const parsed = new URL(url);
 
       if (!["http:", "https:"].includes(parsed.protocol)) {
-        throw new Error("Neispravan link.");
+        throw new Error("Neispravan URL");
       }
 
-      if (/(^|\.)youtube\.com$|(^|\.)youtu\.be$/i.test(parsed.hostname)) {
-        throw new Error("YouTube link nije direktna video-datoteka.");
+      if (
+        /(^|\.)youtube\.com$/i.test(parsed.hostname) ||
+        /(^|\.)youtu\.be$/i.test(parsed.hostname)
+      ) {
+        throw new Error("YouTube link nije direktna datoteka");
       }
-
-      addStatus("Preuzimam " + (i + 1) + "/" + urls.length + ": " + url);
 
       const response = await fetch(url);
 
       if (!response.ok) {
-        throw new Error("HTTP greška: " + response.status);
+        throw new Error("HTTP " + response.status);
       }
 
       const blob = await response.blob();
 
       if (!blob.size) {
-        throw new Error("Datoteka je prazna.");
+        throw new Error("Prazna datoteka");
       }
 
       const filename = getFilename(url, i + 1);
+
       const file = await selectedFolder.getFileHandle(
-        filename, { create: true }
+        filename,
+        { create: true }
       );
 
       const writable = await file.createWritable();
@@ -178,21 +186,33 @@ async function downloadAll() {
       await writable.close();
 
       success++;
-      addStatus("Sačuvano: " + filename, "ok");
+      addStatus("USPJEŠNO: " + filename, "ok");
 
     } catch (error) {
       failed++;
-      addStatus("Greška: " + url + " — " + error.message, "error");
+      addStatus(
+        "PRESKOČEN LINK " + (i + 1) + ": " + error.message,
+        "error"
+      );
+
+      // Automatski prelazi na sljedeći link.
+      continue;
     }
 
     document.getElementById("summary").textContent =
-      "Završeno: " + success + " uspješno, " +
-      failed + " neuspješno od " + urls.length + ".";
+      "Preuzeto: " + success +
+      " | Preskočeno: " + failed +
+      " | Ukupno: " + urls.length;
   }
 
+  document.getElementById("summary").textContent =
+    "GOTOVO! Preuzeto: " + success +
+    " | Preskočeno: " + failed +
+    " | Ukupno: " + urls.length;
+
   running = false;
-  addStatus("Sva preuzimanja su obrađena.");
 }
+
 </script>
 
 </body>
